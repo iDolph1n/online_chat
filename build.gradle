@@ -1,0 +1,89 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group 'ru.netology'
+version '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Lombok
+    compileOnly 'org.projectlombok:lombok:1.18.32'
+    annotationProcessor 'org.projectlombok:lombok:1.18.32'
+
+    // SLF4J
+    implementation 'org.slf4j:slf4j-api:2.0.9'
+    implementation 'org.slf4j:slf4j-simple:2.0.9'
+
+    // JUnit 5
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
+
+    // Mockito
+    testImplementation 'org.mockito:mockito-core:5.5.0'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.5.0'
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// Задачи для запуска через Gradle
+tasks.register("runServer", JavaExec) {
+    group = "application"
+    description = "Запуск ChatServer"
+    mainClass.set("ru.netology.ChatServer")
+    classpath = sourceSets.main.runtimeClasspath
+}
+
+tasks.register("runClient", JavaExec) {
+    group = "application"
+    description = "Запуск ChatClient"
+    mainClass.set("ru.netology.ChatClient")
+    classpath = sourceSets.main.runtimeClasspath
+}
+
+// FatJar для сервера с зависимостями
+tasks.register("fatJarServer", Jar) {
+    archiveBaseName.set('network-chat-server')
+    archiveClassifier.set('all')
+    archiveVersion.set('1.0-SNAPSHOT')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    from(sourceSets.main.output)
+
+    dependsOn configurations.runtimeClasspath
+    from {
+        configurations.runtimeClasspath.filter { it.name.endsWith('jar') }.collect { zipTree(it) }
+    }
+
+    manifest {
+        attributes('Main-Class': 'ru.netology.ChatServer')
+    }
+}
+
+// FatJar для клиента с зависимостями
+tasks.register("fatJarClient", Jar) {
+    archiveBaseName.set('network-chat-client')
+    archiveClassifier.set('all')
+    archiveVersion.set('1.0-SNAPSHOT')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    from(sourceSets.main.output)
+
+    dependsOn configurations.runtimeClasspath
+    from {
+        configurations.runtimeClasspath.filter { it.name.endsWith('jar') }.collect { zipTree(it) }
+    }
+
+    manifest {
+        attributes('Main-Class': 'ru.netology.ChatClient')
+    }
+}
